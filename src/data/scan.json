@@ -1,11 +1,11 @@
 {
-  "scannedAt": "2026-11-23T15:29:37.109Z",
+  "scannedAt": "2026-11-30T16:20:59.109Z",
   "target": "richtermax.com",
   "discovery": "fallback",
   "hosts": 11,
   "resolved": 11,
   "outOfScopeRejected": 0,
-  "durationSeconds": 13.4,
+  "durationSeconds": 13.1,
   "apex": {
     "https": true,
     "redirectsToHttps": true,
@@ -14,7 +14,7 @@
       "TLSv1.2",
       "TLSv1.3"
     ],
-    "certificateDaysLeft": 54,
+    "certificateDaysLeft": 47,
     "headers": [
       {
         "name": "Strict-Transport-Security",
