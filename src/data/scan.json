@@ -1,11 +1,11 @@
 {
-  "scannedAt": "2026-11-30T16:20:59.109Z",
+  "scannedAt": "2026-12-07T16:29:44.208Z",
   "target": "richtermax.com",
   "discovery": "fallback",
   "hosts": 11,
   "resolved": 11,
   "outOfScopeRejected": 0,
-  "durationSeconds": 13.1,
+  "durationSeconds": 28.6,
   "apex": {
     "https": true,
     "redirectsToHttps": true,
@@ -14,7 +14,7 @@
       "TLSv1.2",
       "TLSv1.3"
     ],
-    "certificateDaysLeft": 47,
+    "certificateDaysLeft": 40,
     "headers": [
       {
         "name": "Strict-Transport-Security",
@@ -45,6 +45,6 @@
     "low": 0
   },
   "warnings": [
-    "crt.sh returned HTTP 502; using the built-in hostname list. Coverage is not representative."
+    "Network error reaching crt.sh: ReadTimeout; using the built-in hostname list. Coverage is not representative."
   ]
 }
