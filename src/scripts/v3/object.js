@@ -22,8 +22,8 @@ for (const scene of document.querySelectorAll('[data-tilt]')) {
 for (const btn of document.querySelectorAll('[data-flip]')) {
   btn.addEventListener('click', () => {
     const back = btn.classList.toggle('is-back');
-    const label = btn.querySelector('[data-flip-label]');
-    if (label) label.textContent = back ? btn.dataset.labelBack : btn.dataset.labelFront;
+    const text = back ? btn.dataset.labelBack : btn.dataset.labelFront;
+    if (text) btn.setAttribute('aria-label', text);
   });
 }
 

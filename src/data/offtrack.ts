@@ -6,9 +6,10 @@ export const fields = [
   { status: 'focus', name: 'AI agent security', text: 'Prompt injection, tool misuse, and how you measure whether a defense works. Where I want to end up.', proof: 'AEGIS', href: '#aegis' },
   { status: 'focus', name: 'Detection engineering', text: 'Which event, in which log, would have told you that something went wrong.', proof: 'Cloud Signal Engine', href: '#projects' },
   { status: 'focus', name: 'Attack surface', text: 'What a system exposes to the internet, found passively and without touching anything out of scope.', proof: 'Attack Surface Scanner', href: '#projects' },
-  { status: 'groundwork', name: 'Networks & cloud', text: 'What traffic a system sends, and where identities and credentials live. The layer the rest sits on.', proof: 'No project yet' },
-  { status: 'next', name: 'Offensive & web security', text: 'Coming with the degree. It goes on this page once there is something real to show.', proof: 'Not started' },
+  { status: 'groundwork', name: 'Networks & cloud', text: 'What traffic a system sends, and where identities and credentials live. The layer the rest sits on.', proof: 'Under the scanner and the engine', href: '#projects' },
 ] as const;
+// Fields without real work behind them stay off this page until there is
+// some (offensive & web security comes with the degree).
 
 export const projects = [
   {
@@ -23,6 +24,9 @@ export const projects = [
     name: 'Cloud Signal Engine',
     text: 'Detection rules for CloudTrail and Azure AD logs, mapped to MITRE ATT&CK, with a triage workflow.',
     note: 'Works end to end, rule coverage still small.',
+    // Why there is no Source link: a public detection rule set doubles as a
+    // list of what it doesn't catch.
+    privateNote: 'Repo private: a published set of detection rules is also a list of everything they miss.',
   },
 ];
 
@@ -53,9 +57,11 @@ export function blockRange(n: number): { start: string; end: string } {
   return { start: at(n), end: at(n + 1) };
 }
 
+// Only what is fixed or actually under way. A "planned" that never starts
+// reads worse than no entry; add things here once they have a date.
+// The current and next block of the degree are added in off-track.astro
+// from the block plan, so they move on by themselves.
 export const roadmap = [
-  { state: 'Planned', what: 'Hands-on labs', note: 'TryHackMe or similar. Not started yet.' },
-  { state: 'Planned', what: 'First security conference', note: 'Nothing booked yet.' },
   { state: 'Long term', what: 'Work in AI security', note: 'After the degree. A long way off, and that’s fine.' },
 ];
 

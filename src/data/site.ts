@@ -19,7 +19,7 @@ export const SITE = {
       title: 'Maximilian Richter — On Track',
       description:
         'Building in public toward KAT100: 75 km through the Kitzbühel Alps, ' +
-        'starting at midnight. Race reports, monthly updates and live training ' +
+        'starting at midnight. Race reports, updates and live training ' +
         'numbers. Off track: IT security student at Bosch.',
     },
     off: {

@@ -14,6 +14,8 @@ export interface Post {
   kind: string;
   /** Set when the post was substantively revised after publication. */
   revised?: string; // ISO
+  /** Which side lists it. The /blog index and RSS show both. */
+  side: 'on' | 'off';
 }
 
 export const posts: Post[] = [
@@ -27,6 +29,7 @@ export const posts: Post[] = [
     pubDate: '2026-06-18',
     readTime: '7 min',
     kind: 'Race report',
+    side: 'on',
   },
 ];
 
@@ -40,6 +43,7 @@ const KIND = {
   'short-report': 'Short report',
   'monthly-update': 'Monthly update',
   preview: 'Preview',
+  essay: 'Essay',
 } as const;
 
 export async function sortedPosts(): Promise<Post[]> {
@@ -51,6 +55,7 @@ export async function sortedPosts(): Promise<Post[]> {
     pubDate: r.data.date.toISOString().slice(0, 10),
     readTime: `${Math.max(1, Math.round((r.body ?? '').split(/\s+/).length / 200))} min`,
     kind: KIND[r.data.type],
+    side: r.data.side,
   }));
   const eff = (p: Post) => new Date(p.revised ?? p.pubDate).getTime();
   return [...posts, ...fromReports].sort((a, b) => eff(b) - eff(a));

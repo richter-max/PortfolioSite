@@ -16,14 +16,17 @@ const ABBR: Record<string, string> = {
   'Hamburg Marathon': 'HAM',
   'Ironman Frankfurt': 'FRA',
   'KAT100 Endurance Trail': 'KAT',
-  'Backyard Ultra': 'BYU',
+  'Backyard Ultra': 'BYD',
 };
+// Month names, not numbers: "25.04" and "09.27" (month.year) sat side by
+// side and read the same way. A race with only a month shows only the month.
+const MON = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 const strip = races.slice(0, 4).map((r) => {
-  const [, m, d] = r.date.split('-');
-  const y = r.date.slice(2, 4);
+  const [, m, d] = r.date.split('-').map(Number);
   return {
     code: ABBR[r.name] ?? r.name.slice(0, 3).toUpperCase(),
-    when: r.datePrecision === 'month' ? `${m}.${y}` : `${d}.${m}`,
+    when: r.datePrecision === 'month' ? MON[m - 1] : `${d} ${MON[m - 1]}`,
+    full: `${r.name}, ${r.dateLabel}`,
     main: r.weight === 'main',
   };
 });
@@ -32,14 +35,18 @@ const strip = races.slice(0, 4).map((r) => {
 <div class="bibscene" data-tilt="14">
   <div class="bibsway" data-vt-sig>
     <div class="bibtilt" data-tilt-target>
+      <!-- aria-label names the button by what it does. Without it, a screen
+           reader announced every word on both faces as the button's name. The
+           bib's information is in the list after the button instead. -->
       <button
         class="bib"
         type="button"
         data-flip
-        data-label-front="Turn the bib around"
-        data-label-back="Turn the bib to the front"
+        aria-label="Turn the bib around to the portrait"
+        aria-describedby="bib-starts"
+        data-label-front="Turn the bib around to the portrait"
+        data-label-back="Turn the bib back to the front"
       >
-        <span class="sr" data-flip-label>Turn the bib around</span>
         <span class="face front">
           <span class="pin" style="top:8px;left:8px"></span>
           <span class="pin" style="top:8px;right:8px"></span>
@@ -54,7 +61,7 @@ const strip = races.slice(0, 4).map((r) => {
           </span>
           <span class="strip">
             {strip.map((s) => (
-              <span class:list={{ 'is-main': s.main }}>{s.code}<br />{s.when}</span>
+              <span class:list={{ 'is-main': s.main }} title={s.full}>{s.code}<br />{s.when}</span>
             ))}
           </span>
         </span>
@@ -70,7 +77,11 @@ const strip = races.slice(0, 4).map((r) => {
       </button>
     </div>
   </div>
-  <p class="label-s bibscene__hint">Tap the bib</p>
+  <p class="sr" id="bib-starts">
+    Bib number {SITE.bibNumber}. Season 2027: {strip.map((s) => s.full).join('; ')}.
+    {main && ' Main event: KAT100, start 23:59.'}
+  </p>
+  <p class="label-s bibscene__hint" aria-hidden="true">Turn the bib</p>
 </div>
 
 <script>

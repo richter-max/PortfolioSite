@@ -25,8 +25,10 @@ const weeks = Array.from({ length: 52 }, (_, i) => ({
   now: i === 51,
   w: detail?.[i],
 }));
-// Hours over the last four weeks (this one included), from the week data.
-const hours4 = detail ? Math.round(detail.slice(-4).reduce((a, w) => a + w.hours, 0)) : null;
+// Hours a week, averaged over the last four FINISHED weeks — the same
+// window as the kilometre figure. (Counting the week in progress made the
+// number drop by a quarter every Monday.)
+const hoursAvg4 = detail ? Math.round((detail.slice(-5, -1).reduce((a, w) => a + w.hours, 0) / 4) * 10) / 10 : null;
 const maxHours = detail ? Math.max(1, ...detail.map((w) => w.hours)) : 1;
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const weekLabel = (w: Week) => {
@@ -66,7 +68,9 @@ const toPath = (ps: typeof pts) => ps.map((p, i) => `${i ? 'L' : 'M'}${p.x.toFix
 const done = pts.slice(0, -1);
 const line = toPath(done);
 const nowSeg = pts.length > 1 ? toPath(pts.slice(-2)) : '';
-const area = pts.length ? `${toPath(pts)} L${W},${H} L0,${H} Z` : '';
+// The shaded area stops at the last finished week too; under the dashed
+// segment it would still draw the in-progress dip as a filled collapse.
+const area = done.length > 1 ? `${toPath(done)} L${done[done.length - 1].x},${H} L0,${H} Z` : '';
 // Headline number: average of the last four finished weeks.
 const last4 = km.slice(-5, -1);
 const avg4 = last4.length ? Math.round((last4.reduce((a, b) => a + b, 0) / last4.length) * 10) / 10 : null;
@@ -139,7 +143,7 @@ const year = new Date(live.updatedAt).getFullYear();
   <div class="train__small">
     {s?.sessionsThisYear != null && <div><span class="label">Sessions {year}</span><span class="stat-m">{s.sessionsThisYear}</span></div>}
     {s?.lastRun && <div><span class="label">Last run · {s.lastRun.weekday}</span><span class="stat-m">{s.lastRun.km} km</span></div>}
-    {hours4 != null && <div><span class="label">Hours · last 4 weeks</span><span class="stat-m">{hours4} h</span></div>}
+    {hoursAvg4 != null && <div><span class="label">Hours a week · last 4 weeks</span><span class="stat-m">{hoursAvg4} h</span></div>}
   </div>
 </section>
 

@@ -5,7 +5,7 @@ type: short-report
 race: FALKE Rothaarsteig-Marathon
 distance: "42.2 km, ~900 m up"
 goal: "Zone 2, finish"
-result: "5:10"
+result: "5:10:11"
 summary: "A zone 2 marathon with a friend, run for the 50K UTMB index that gets me to Kitzbühel."
 image: ../../assets/photos/rothaarsteig.webp
 imageAlt: "Running a trail section of the Rothaarsteig Marathon with friends, everyone smiling."
@@ -23,7 +23,7 @@ So this one was a ticket. Ticket booked.
 
 | | |
 |---|---|
-| Time | 5:10 |
+| Time | 5:10:11 |
 | Distance on the watch | 41.6 km |
 | Climbing | 896 m |
 | Effort | zone 2 |

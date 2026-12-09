@@ -7,6 +7,11 @@ import AegisCase from '../components/v3/AegisCase.astro';
 import Bridge from '../components/v3/Bridge.astro';
 import { SITE } from '../data/site';
 import { fields, projects, path, degree, roadmap, blockRange } from '../data/offtrack';
+import { sortedPosts } from '../data/posts';
+
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const offPosts = (await sortedPosts()).filter((p) => p.side === 'off');
+const postDate = (iso: string) => `${MON[Number(iso.slice(5, 7)) - 1]} ${iso.slice(0, 4)}`;
 
 // Which block of the degree is running today (build time; degree.js
 // recomputes in the browser, so it is right between daily builds).
@@ -22,6 +27,32 @@ const blocks = degree.years.flatMap((y, yi) =>
   }),
 );
 const blockOf = (yi: number, qi: number) => blocks[yi * 4 + qi];
+
+// Roadmap: the block running now and the next one, from the block plan,
+// then the hand-kept long-term items.
+const MONTH_LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const nowIdx = blocks.findIndex((b) => b.now);
+const nextIdx = nowIdx >= 0 ? nowIdx + 1 : blocks.findIndex((b) => b.start > todayIso);
+const where = (k: string) => (k === 'P' ? 'Bosch' : 'DHBW');
+const lastDay = (endIso: string) => {
+  const d = new Date(Date.parse(endIso) - 864e5);
+  return `${d.getUTCDate()} ${MONTH_LONG[d.getUTCMonth()]}`;
+};
+const degreeSteps = [
+  ...(nowIdx >= 0
+    ? [{ state: 'Now', what: `${blocks[nowIdx].name} at ${where(blocks[nowIdx].kind)}`, note: `${blocks[nowIdx].sub}. Until ${lastDay(blocks[nowIdx].end)}.` }]
+    : []),
+  ...(nextIdx >= 0 && nextIdx < blocks.length
+    ? [{
+        state: MONTH_LONG[Number(blocks[nextIdx].start.slice(5, 7)) - 1],
+        what: `${blocks[nextIdx].name} at ${where(blocks[nextIdx].kind)}`,
+        note: blocks[nextIdx].kind === 'T'
+          ? `${blocks[nextIdx].sub} in Friedrichshafen. Ends with an exam week.`
+          : `${blocks[nextIdx].sub} at Bosch.`,
+      }]
+    : []),
+];
+const roadmapAll = [...degreeSteps, ...roadmap];
 
 const CHIP: Record<string, string> = { focus: 'Focus', groundwork: 'Groundwork', next: 'Next' };
 
@@ -71,9 +102,11 @@ const scanFile = Object.values(import.meta.glob('../data/scan.json', { eager: tr
             <span class:list={['chip', `chip--${f.status}`]}>{CHIP[f.status]}</span>
             <h3 class="display-xs field__name">{f.name}</h3>
             <p>{f.text}</p>
-            <span class="field__proof data">
-              {'href' in f && f.href ? <a class="link" href={f.href}><span class="arr">→</span> {f.proof}</a> : f.proof}
-            </span>
+            {f.proof && (
+              <span class="field__proof data">
+                {'href' in f && f.href ? <a class="link" href={f.href}><span class="arr">→</span> {f.proof}</a> : f.proof}
+              </span>
+            )}
           </li>
         ))}
       </ul>
@@ -88,7 +121,11 @@ const scanFile = Object.values(import.meta.glob('../data/scan.json', { eager: tr
           <h3 class="display-s">{p.name}</h3>
           <p>{p.text}</p>
           <span class="label-s">{p.note}</span>
-          {p.href && <a class="label-s project__link link" href={p.href}>Source <span class="arr">↗</span></a>}
+          {p.href ? (
+            <a class="label-s project__link link" href={p.href}>Source <span class="arr">↗</span></a>
+          ) : (
+            'privateNote' in p && p.privateNote && <span class="label-s project__private">{p.privateNote}</span>
+          )}
         </article>
       ))}
     </section>
@@ -180,7 +217,7 @@ const scanFile = Object.values(import.meta.glob('../data/scan.json', { eager: tr
         <span class="label">Same rule as on track: say it, then report back</span>
       </div>
       <ul class="road">
-        {roadmap.map((r) => (
+        {roadmapAll.map((r) => (
           <li>
             <span class="data road__state">{r.state}</span>
             <span class="display-xs road__what">{r.what}</span>
@@ -190,6 +227,26 @@ const scanFile = Object.values(import.meta.glob('../data/scan.json', { eager: tr
       </ul>
     </section>
 
+
+    {offPosts.length > 0 && (
+      <section id="writing" class="wrap block" aria-labelledby="writing-h">
+        <div class="block__head">
+          <h2 id="writing-h" class="display-m">Writing</h2>
+          <span class="label">On the path, the degree and the work</span>
+        </div>
+        <ul class="writing">
+          {offPosts.map((p) => (
+            <li>
+              <a class="writing__item" href={`/blog/${p.slug}`}>
+                <span class="label-s">{p.kind} · {postDate(p.pubDate)} · {p.readTime}</span>
+                <span class="display-xs">{p.title}</span>
+                <span class="writing__desc">{p.description}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )}
 
     <Bridge to="on" text="Training for KAT100: 75 km and 4,100 m of climbing, starting at midnight in Kitzbühel." />
 
@@ -632,5 +689,35 @@ const scanFile = Object.values(import.meta.glob('../data/scan.json', { eager: tr
   .contact__links a {
     color: var(--ink);
     text-decoration: none;
+  }
+
+  .project__private {
+    color: var(--ink-muted);
+  }
+
+  /* Writing: a plain list of posts, same rules as the roadmap */
+  .writing {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--line-strong);
+  }
+  .writing li {
+    border-bottom: 1px solid var(--line);
+  }
+  .writing__item {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding-block: var(--space-5);
+    text-decoration: none;
+  }
+  .writing__item:hover .display-xs {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  .writing__desc {
+    max-width: 62ch;
+    color: var(--ink-muted);
   }
 </style>

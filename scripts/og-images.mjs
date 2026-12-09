@@ -23,7 +23,7 @@ const LEGACY = [
   { slug: 'ironman-kraichgau', title: 'Ironman 70.3 Kraichgau.', date: '2026-05-31', type: 'race-report', race: 'Ironman 70.3 Kraichgau', result: '6:52:07', goal: '5:30' },
 ];
 
-const KIND = { 'race-report': 'Race report', 'short-report': 'Short report', 'monthly-update': 'Monthly update', preview: 'Preview' };
+const KIND = { 'race-report': 'Race report', 'short-report': 'Short report', 'monthly-update': 'Monthly update', preview: 'Preview', essay: 'Essay' };
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 /** The few frontmatter fields we need; values are single-line scalars. */
@@ -38,6 +38,11 @@ function frontmatter(src) {
   }
   return out;
 }
+
+// Off Track posts: the light side, and an ID badge instead of a bib.
+const OFF_CSS = `.c{background:#edebe6;color:#111110}.l{color:#5e5b55}
+.bib{background:#111110;color:#edebe6;transform:rotate(3deg)}.bib .bar{background:#edebe6}
+.bib .s{border-top-color:#edebe6}.bib .n{font-size:72px}.pin{display:none}`;
 
 const esc = (s = '') => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
@@ -62,12 +67,12 @@ h1{margin:22px 0 0;font-family:A;font-stretch:62%;font-weight:700;font-size:${si
 .bib .g{font-family:M;font-size:15px;letter-spacing:.14em;text-transform:uppercase}
 .bib .s{font-family:M;font-size:12px;letter-spacing:.14em;text-align:center;border-top:2px dashed #111110;padding-top:10px;text-transform:uppercase}
 .pin{position:absolute;width:12px;height:12px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff,#7d8086 70%)}
-</style></head><body><div class="c">
+${r.side === 'off' ? OFF_CSS : ''}</style></head><body><div class="c">
 <div class="left"><div><div class="l">${esc(KIND[r.type] ?? 'Writing')} · ${date}</div><h1>${esc(r.title)}</h1></div><div class="l">richtermax.com · Maximilian Richter</div></div>
 <div class="bib"><span class="pin" style="top:8px;left:8px"></span><span class="pin" style="top:8px;right:8px"></span><span class="pin" style="bottom:8px;left:8px"></span><span class="pin" style="bottom:8px;right:8px"></span>
-<div class="top"><span>${esc(r.race ?? 'On track')}</span><span>No. 204</span></div><div class="bar"></div>
-<div class="res"><div class="n">${esc(r.result ?? '204')}</div>${goal ? `<div class="g">${esc(goal)}</div>` : ''}</div>
-<div class="s">Richter · ${esc(r.distance ?? 'On track')}</div></div>
+<div class="top"><span>${esc(r.race ?? (r.side === 'off' ? 'Off track' : 'On track'))}</span><span>${r.side === 'off' ? 'IT security' : 'No. 204'}</span></div><div class="bar"></div>
+<div class="res"><div class="n">${esc(r.result ?? (r.side === 'off' ? 'Richter, M.' : '204'))}</div>${goal ? `<div class="g">${esc(goal)}</div>` : ''}</div>
+<div class="s">${r.side === 'off' ? 'Dual B.Sc. · Bosch · DHBW' : `Richter · ${esc(r.distance ?? 'On track')}`}</div></div>
 </div></body></html>`;
 }
 

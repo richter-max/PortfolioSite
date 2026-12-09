@@ -1,5 +1,5 @@
 // countdown.js — live countdown to race day in the On Track hero.
-// The server renders the days; this fills in hours, minutes and seconds.
+// The server renders "138 days"; this switches to d h m s and keeps it live.
 // With reduced motion it updates once a minute instead of every second.
 
 import { reduceMotion } from './motion.js';
@@ -17,10 +17,13 @@ for (const el of document.querySelectorAll('[data-countdown]')) {
     const m = Math.floor(ms / 6e4);
     ms -= m * 6e4;
     parts.d.textContent = String(d);
+    const unit = parts.d.nextElementSibling;
+    if (unit) unit.textContent = 'd';
     parts.h.textContent = pad(h);
     parts.m.textContent = pad(m);
     parts.s.textContent = pad(Math.floor(ms / 1e3));
   };
   tick();
+  el.querySelector('.onhero__clock')?.classList.add('is-live');
   setInterval(tick, reduceMotion() ? 60000 : 1000);
 }

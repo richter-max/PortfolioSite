@@ -2,24 +2,32 @@
 // SiteHeader.astro — name, side switch, section nav.
 // The switch is two real links; the URL is the state.
 import { SITE } from '../../data/site';
+import { sortedPosts } from '../../data/posts';
 
 interface Props {
   side: 'on' | 'off';
 }
 const { side } = Astro.props;
 
-const nav =
+// Every section of the page in reading order, then the one profile that
+// belongs to the side (marked ↗: it leaves the site). Writing on Off Track
+// only appears once there is a published post to jump to.
+const hasOffWriting = (await sortedPosts()).some((p) => p.side === 'off');
+const nav: { href: string; label: string; ext?: boolean }[] =
   side === 'on'
     ? [
         { href: '/#season', label: 'Season' },
+        { href: '/#training', label: 'Training' },
         { href: '/#journal', label: 'Journal' },
-        { href: SITE.author.instagram, label: 'Instagram' },
+        { href: '/#tabletennis', label: 'Table tennis' },
+        { href: SITE.author.instagram, label: 'Instagram', ext: true },
       ]
     : [
         { href: '/off-track#fields', label: 'Fields' },
+        { href: '/off-track#projects', label: 'Projects' },
         { href: '/off-track#roadmap', label: 'Roadmap' },
-        { href: SITE.author.github, label: 'GitHub' },
-        { href: SITE.author.linkedin, label: 'LinkedIn' },
+        ...(hasOffWriting ? [{ href: '/off-track#writing', label: 'Writing' }] : []),
+        { href: SITE.author.github, label: 'GitHub', ext: true },
       ];
 ---
 
@@ -35,7 +43,7 @@ const nav =
     )}
   </nav>
   <nav class="hdr__nav" aria-label="Sections">
-    {nav.map((n) => <a class="link" href={n.href}>{n.label}</a>)}
+    {nav.map((n) => (n.ext ? <a class="link" href={n.href} rel="noopener">{n.label} <span class="arr" aria-hidden="true">↗</span></a> : <a class="link" href={n.href}>{n.label}</a>))}
   </nav>
 </header>
 
@@ -67,6 +75,10 @@ const nav =
   .hdr__nav {
     display: flex;
     gap: 22px;
+  }
+  .hdr__nav {
+    flex-wrap: wrap;
+    row-gap: 8px;
   }
   .hdr__switch a,
   .hdr__switch span {

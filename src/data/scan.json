@@ -1,11 +1,11 @@
 {
-  "scannedAt": "2026-12-07T16:29:44.208Z",
+  "scannedAt": "2026-11-09T13:27:50.811Z",
   "target": "richtermax.com",
-  "discovery": "fallback",
-  "hosts": 11,
-  "resolved": 11,
+  "discovery": "crt.sh",
+  "hosts": 2,
+  "resolved": 2,
   "outOfScopeRejected": 0,
-  "durationSeconds": 28.6,
+  "durationSeconds": 4.4,
   "apex": {
     "https": true,
     "redirectsToHttps": true,
@@ -14,7 +14,7 @@
       "TLSv1.2",
       "TLSv1.3"
     ],
-    "certificateDaysLeft": 40,
+    "certificateDaysLeft": 68,
     "headers": [
       {
         "name": "Strict-Transport-Security",
@@ -40,11 +40,9 @@
     "risk": "low"
   },
   "findings": {
-    "high": 9,
+    "high": 0,
     "medium": 0,
     "low": 0
   },
-  "warnings": [
-    "Network error reaching crt.sh: ReadTimeout; using the built-in hostname list. Coverage is not representative."
-  ]
+  "warnings": []
 }

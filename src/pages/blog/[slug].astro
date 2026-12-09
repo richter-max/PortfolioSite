@@ -31,6 +31,7 @@ const KIND = {
   'short-report': 'SHORT REPORT',
   'monthly-update': 'MONTHLY UPDATE',
   preview: 'PREVIEW',
+  essay: 'ESSAY',
 } as const;
 // The result and goal live on the bib when there is one; not twice.
 const hasBib = Boolean(d.race && d.result);
@@ -50,6 +51,7 @@ const older = at >= 0 && at < all.length - 1 ? all[at + 1] : undefined;
 ---
 
 <ProseLayout
+  side={d.side}
   title={d.title}
   description={d.summary}
   kicker={`WRITING · ${KIND[d.type]}`}
@@ -68,9 +70,13 @@ const older = at >= 0 && at < all.length - 1 ? all[at + 1] : undefined;
   {d.ghost && <GhostRace race={d.ghost} />}
   <Content />
   <Fragment slot="after">
-    <a class="label link" href="/#season"><span class="arr">←</span> Back to the trail</a>
+    {d.side === 'off' ? (
+      <a class="label link" href="/off-track#writing"><span class="arr">←</span> Back to off track</a>
+    ) : (
+      <a class="label link" href="/#season"><span class="arr">←</span> Back to the trail</a>
+    )}
     <span class="report__more">
-      {older && <a class="label link" href={`/blog/${older.slug}`}>Before: {older.title} <span class="arr">→</span></a>}
+      {older && <a class="label link" href={`/blog/${older.slug}`}><span class="arr">←</span> Before: {older.title}</a>}
       {newer && <a class="label link" href={`/blog/${newer.slug}`}>After: {newer.title} <span class="arr">→</span></a>}
     </span>
   </Fragment>

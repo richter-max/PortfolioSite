@@ -8,7 +8,7 @@
 // from the absence of the HDR-* findings for the apex host, because the
 // scanner records findings, not header values.
 
-import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const [dir, out] = process.argv.slice(2);
@@ -63,6 +63,31 @@ const summary = {
   },
   warnings: scan.warnings ?? [],
 };
+
+// A degraded scan never replaces a complete one. When crt.sh times out the
+// scanner falls back to a built-in list of common names (admin, api, cdn…);
+// with a wildcard DNS record all of them "exist", and the terminal showed
+// 9 high findings for hosts that aren't real (16 Nov – 7 Dec 2026). So a
+// fallback result is only published if there is no complete one yet; the
+// last complete scan stays, with its own date. After STALE_DAYS without a
+// complete scan the run fails, which sends GitHub's failure e-mail.
+const STALE_DAYS = 21;
+const GH = process.env.GITHUB_ACTIONS === 'true';
+if (summary.discovery !== 'crt.sh' && existsSync(out)) {
+  const prev = JSON.parse(readFileSync(out, 'utf8'));
+  if (prev.discovery === 'crt.sh') {
+    const age = (Date.now() - Date.parse(prev.scannedAt)) / 864e5;
+    console.warn(
+      `${GH ? '::warning::' : ''}Discovery fell back to "${summary.discovery}" (${summary.warnings.join(' ') || 'no reason given'}). ` +
+        `Keeping the complete scan from ${prev.scannedAt.slice(0, 10)}.`,
+    );
+    if (age > STALE_DAYS) {
+      console.error(`${GH ? '::error::' : ''}No complete scan for ${Math.floor(age)} days.`);
+      process.exit(1);
+    }
+    process.exit(0);
+  }
+}
 
 writeFileSync(out, JSON.stringify(summary, null, 2) + '\n');
 console.log(`wrote ${out}: ${summary.hosts} hosts, findings`, summary.findings);

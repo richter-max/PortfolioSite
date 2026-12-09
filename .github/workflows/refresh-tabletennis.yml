@@ -1,15 +1,22 @@
 name: Refresh table tennis
 
-# Every Monday morning after the weekend's matches: own singles record, table
-# position, next match and Q-TTR from myTischtennis (two public pages,
-# two requests a week). Commits only on change; the commit triggers the
-# Vercel deploy.
+# Once a day: own singles record, table position, the season schedule and
+# Q-TTR from myTischtennis (two public pages, two requests a day, retried
+# on 429). Commits only on change; the commit triggers the Vercel deploy.
+#
+# Daily instead of weekly because myTT rate-limits some of GitHub's shared
+# runner addresses: every run gets a different machine, so a daily run has
+# seven chances a week instead of one.
+#
+# The last step fails the run when the data is more than 10 days old. A red
+# run sends GitHub's failure e-mail, so a broken source can no longer sit
+# unnoticed behind green checkmarks (it did for four weeks in Nov 2026).
 
 on:
   schedule:
-    # 05:00 UTC Monday = 06:00 in Germany in winter (07:00 in summer).
-    # GitHub often starts scheduled runs late.
-    - cron: '0 5 * * 1'
+    # 03:23 UTC = 04:23 in Germany in winter. Off the full hour on purpose:
+    # GitHub delays scheduled runs that start at :00.
+    - cron: '23 3 * * *'
   workflow_dispatch:
 
 permissions:
@@ -19,8 +26,8 @@ jobs:
   refresh:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: '22'
       - name: Run fetch-tabletennis
@@ -36,3 +43,5 @@ jobs:
           git add src/data/tabletennis.json
           git commit -m "chore: refresh table tennis ($(date -u +%Y-%m-%d))"
           git pull --rebase -q && git push
+      - name: Fail if the data is stale
+        run: node scripts/fetch-tabletennis.mjs --check

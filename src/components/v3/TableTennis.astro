@@ -10,8 +10,18 @@ const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const ord = (n: number) => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th');
 
+type Fixture = { date: string; time: string | null; home: boolean; opponent: string; result?: string | null };
 const me = tt.me as { singles: string; matches: number; doubles?: string | null } | null;
-const next = tt.next as { date: string; time: string | null; home: boolean; opponent: string } | null;
+// The next match is picked here, from the whole schedule, and again in the
+// browser (ttnext.js) — never trusted from the snapshot. A stored "next"
+// went stale for weeks when myTT stopped answering (Nov 2026).
+const todayIso = new Date().toISOString().slice(0, 10);
+const fixtures = ((tt as any).fixtures ?? (tt.next ? [tt.next] : [])) as Fixture[];
+const upcomingFx = fixtures.filter((f) => f.date >= todayIso && !f.result);
+const next = upcomingFx[0] ?? null;
+// When the record was last confirmed on myTT, shown beside it.
+const asOfIso = ((tt as any).teamPageAt ?? tt.updatedAt ?? '').slice(0, 10);
+const asOf = asOfIso ? `${Number(asOfIso.slice(8, 10))} ${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][Number(asOfIso.slice(5, 7)) - 1]}` : null;
 const rating = tt.ttr ? { label: 'TTR', value: tt.ttr } : tt.qttr ? { label: 'Q-TTR', value: tt.qttr } : null;
 
 const nextDate = next ? new Date(`${next.date}T12:00:00Z`) : null;
@@ -28,21 +38,17 @@ const two = (n: number) => String(Math.min(99, n)).padStart(2, ' ').split('');
 const label = me ? `My singles this season: ${won} won, ${lost} lost` : next ? `${daysTo} days to the first match` : 'Season not started';
 ---
 
-<section class="tt wrap" aria-labelledby="tt-h" data-scoreboard data-mode={mode}>
+<section id="tabletennis" class="tt wrap" aria-labelledby="tt-h" data-scoreboard data-mode={mode}>
   <div class="tt__text">
     <span class="label">Table tennis · {tt.season}</span>
     <h2 id="tt-h" class="tt__league">{tt.league.split(' ').map((w) => <span>{w}</span>)}</h2>
     <p class="tt__team">
       Before running there was table tennis. Still is. I play for {tt.team}'s first team, and this is where I track my results.
     </p>
-    {
-      next && (
-        <div class="tt__next">
-          <span class="label tt__lamp">Next · {nextWhen}</span>
-          <span class="tt__who">{next.home ? 'Home vs' : 'Away at'} {next.opponent}</span>
-        </div>
-      )
-    }
+    <div class="tt__next" data-tt-next data-fixtures={JSON.stringify(upcomingFx)} hidden={!next}>
+      <span class="label tt__lamp" data-tt-when>{next ? `Next · ${nextWhen}` : ''}</span>
+      <span class="tt__who" data-tt-who>{next ? `${next.home ? 'Home vs' : 'Away at'} ${next.opponent}` : ''}</span>
+    </div>
     {me && tt.tablePlace && <span class="data tt__muted">Team: {ord(tt.tablePlace)} in the table</span>}
     {tt.leagueUrl && <a class="label-s link tt__league-link" href={tt.leagueUrl} rel="noopener">League table on myTischtennis <span class="arr">↗</span></a>}
   </div>
@@ -82,7 +88,7 @@ const label = me ? `My singles this season: ${won} won, ${lost} lost` : next ? `
           )
         }
         <p class="board__foot">
-          {me ? `${me.matches} ${me.matches === 1 ? 'match' : 'matches'} played${me.doubles ? ` · doubles ${me.doubles}` : ''}` : 'Counting starts on match day 1.'}
+          {me ? `${me.matches} ${me.matches === 1 ? 'match' : 'matches'} played${me.doubles ? ` · doubles ${me.doubles}` : ''}${asOf ? ` · as of ${asOf}` : ''}` : 'Counting starts on match day 1.'}
         </p>
       </div>
       {
@@ -103,6 +109,7 @@ const label = me ? `My singles this season: ${won} won, ${lost} lost` : next ? `
 <script>
   import '../../scripts/v3/object.js';
   import '../../scripts/v3/scoreboard.js';
+  import '../../scripts/v3/ttnext.js';
 </script>
 
 <style>
@@ -145,6 +152,9 @@ const label = me ? `My singles this season: ${won} won, ${lost} lost` : next ? `
     gap: var(--space-2);
     padding-top: var(--space-4);
     border-top: 1px solid var(--line);
+  }
+  .tt__next[hidden] {
+    display: none;
   }
   .tt__lamp {
     color: var(--lamp);

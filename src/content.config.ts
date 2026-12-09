@@ -3,7 +3,8 @@
 // races:   one Markdown file per start, past or upcoming. The season list,
 //          the results table and the next-start countdown all read from here.
 //          After a race: add `result` (and `report` once it is written).
-// reports: race reports, short reports, monthly updates, previews.
+// reports: race reports, short reports, monthly updates, previews, essays.
+//          `side: off` puts a post on Off Track instead of the sport journal.
 //          `draft: true` keeps an entry out of production builds.
 
 import { defineCollection, reference } from 'astro:content';
@@ -47,7 +48,9 @@ const reports = defineCollection({
     z.object({
       title: z.string(),
       date: z.coerce.date(),
-      type: z.enum(['race-report', 'short-report', 'monthly-update', 'preview']),
+      type: z.enum(['race-report', 'short-report', 'monthly-update', 'preview', 'essay']),
+      /** Which side lists it: the sport journal (on) or Off Track (off). */
+      side: z.enum(['on', 'off']).default('on'),
       summary: z.string(),
       race: z.string().optional(),
       distance: z.string().optional(),

@@ -1,0 +1,95 @@
+---
+// /feed — what the footer's "RSS" link opens. Clicking /rss.xml directly
+// shows raw XML in every browser (the old way of styling it, XSLT, is being
+// removed from Chrome, Firefox and Safari). So people land here, and feed
+// readers still find /rss.xml through the <link rel="alternate"> in the head.
+import ProseLayout from '../layouts/ProseLayout.astro';
+import { SITE } from '../data/site';
+import { sortedPosts } from '../data/posts';
+
+const feedUrl = `${SITE.url}/rss.xml`;
+const latest = (await sortedPosts())[0];
+---
+
+<ProseLayout
+  title="Follow along."
+  description="Get new race reports and posts from richtermax.com in a feed reader."
+  kicker="RSS FEED"
+>
+  <p>
+    Every new post, race report and update goes into a feed. Paste the address
+    below into a feed reader and new posts show up there on their own. No
+    newsletter, no account, nothing to unsubscribe from.
+  </p>
+
+  <div class="feed">
+    <code class="feed__url" data-feed-url>{feedUrl}</code>
+    <button class="feed__copy label" type="button" data-copy={feedUrl} hidden>Copy</button>
+  </div>
+
+  <h2>Which reader?</h2>
+  <p>
+    Any that reads RSS. Free ones that work well: NetNewsWire on Mac and
+    iPhone, Feedly and Inoreader in the browser and on Android, and
+    Thunderbird on a desktop.
+  </p>
+
+  {latest && (
+    <p class="feed__latest label-s">
+      Newest in the feed: <a class="link" href={`/blog/${latest.slug}`}>{latest.title}</a>
+    </p>
+  )}
+</ProseLayout>
+
+<script>
+  // Progressive: without the script the address is plain text to select.
+  for (const btn of document.querySelectorAll<HTMLButtonElement>('[data-copy]')) {
+    if (!navigator.clipboard) continue;
+    btn.hidden = false;
+    btn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(btn.dataset.copy ?? '');
+        btn.textContent = 'Copied';
+        setTimeout(() => (btn.textContent = 'Copy'), 2000);
+      } catch {
+        btn.textContent = 'Select and copy';
+      }
+    });
+  }
+</script>
+
+<style>
+  .feed {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+    gap: var(--space-3);
+    margin-block: var(--space-5);
+  }
+  .feed__url {
+    flex: 1 1 260px;
+    padding: 14px 16px;
+    border: 1px solid var(--line-strong);
+    font-family: var(--font-mono);
+    font-size: 15px;
+    user-select: all;
+    overflow-wrap: anywhere;
+  }
+  .feed__copy {
+    min-height: 44px;
+    padding: 0 22px;
+    border: 1px solid var(--line-strong);
+    background: var(--ink);
+    color: var(--surface);
+    cursor: pointer;
+  }
+  .feed__copy[hidden] {
+    display: none;
+  }
+  .feed__copy:hover {
+    opacity: 0.8;
+  }
+  .feed__latest {
+    margin-top: var(--space-6);
+  }
+</style>

@@ -29,10 +29,10 @@ const target = next ? `${next.date}T00:00:00+02:00` : null;
           <div class="onhero__count" data-countdown={target} aria-label={`${daysUntil(next.date)} days to ${next.name}`}>
             <span class="label onhero__countlabel">{next.name} · race day</span>
             <span class="onhero__clock" aria-hidden="true">
-              <span><b data-cd="d">{daysUntil(next.date)}</b><i>d</i></span>
-              <span><b data-cd="h">--</b><i>h</i></span>
-              <span><b data-cd="m">--</b><i>m</i></span>
-              <span class="onhero__sec"><b data-cd="s">--</b><i>s</i></span>
+              <span><b data-cd="d">{daysUntil(next.date)}</b><i>{daysUntil(next.date) === 1 ? ' day' : ' days'}</i></span>
+              <span class="onhero__hms"><b data-cd="h"></b><i>h</i></span>
+              <span class="onhero__hms"><b data-cd="m"></b><i>m</i></span>
+              <span class="onhero__hms onhero__sec"><b data-cd="s"></b><i>s</i></span>
             </span>
           </div>
         )}
@@ -58,6 +58,11 @@ const target = next ? `${next.date}T00:00:00+02:00` : null;
     display: flex;
     background: #0c0c0b;
     color: #edebe6;
+  }
+  /* Without the script (crawlers, previews, reader mode) only the server's
+     day count shows; countdown.js adds .is-live and switches to d h m s. */
+  .onhero__clock:not(:global(.is-live)) .onhero__hms {
+    display: none;
   }
   .onhero__sky {
     position: absolute;

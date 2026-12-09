@@ -1,15 +1,22 @@
 #!/usr/bin/env node
 // fetch-tabletennis.mjs — the table tennis season from myTischtennis
-// (click-TT), once a week (Monday 06:00, refresh-tabletennis.yml), two requests:
+// (click-TT), once a day (refresh-tabletennis.yml), two requests:
 //  1. the team's public "Spielerbilanzen" page → own singles record, table
 //     position, next match. Other players never leave the page.
 //  2. Max's public player portrait → Q-TTR (the official quarterly value).
 //     The day-to-day TTR is only shown after login, so it stays by hand
 //     (`ttr`, optional; if set, the site shows it instead of the Q-TTR).
 //
-// myTT shows a "are you human?" page to busy clients. One run = two
-// requests, 15 s apart; if either is blocked or can't be parsed, that part
-// of the previous snapshot stays.
+// myTT shows a "are you human?" page to busy clients and answers shared
+// cloud IPs (GitHub's runners) with HTTP 429 now and then. Each request is
+// retried twice, waiting as long as the server asks (Retry-After, capped);
+// if it still fails, that part of the previous snapshot stays.
+//
+// Silent staleness is the real failure: from 9 Nov to 7 Dec 2026 every run
+// got a 429, logged a warning, finished green and changed nothing. So the
+// snapshot records when each part last succeeded, and `--check` (the
+// workflow's last step) fails the run once the data is older than
+// STALE_DAYS. A red run sends GitHub's failure e-mail.
 
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
@@ -21,7 +28,12 @@ const URL =
 const LEAGUE = 'https://www.mytischtennis.de/click-tt/ByTTV/26--27/ligen/-/gruppe/523733/tabelle/gesamt';
 const PORTRAIT = 'https://www.mytischtennis.de/click-tt/spieler/PD9D9D021/spielerportrait';
 const ME = /Richter/i;
-const UA = { 'User-Agent': 'richtermax.com season stats (2 requests/week)' };
+const HEADERS = {
+  'User-Agent': 'richtermax.com season stats (2 requests a day; +https://richtermax.com)',
+  Accept: 'text/html,application/xhtml+xml',
+  'Accept-Language': 'de-DE,de;q=0.9',
+};
+const STALE_DAYS = 10;
 const BLOCKED = /Gleich gehts weiter|dass du ein Mensch bist/;
 const TEAM = 'DJK Seifriedsberg';
 
@@ -91,27 +103,27 @@ function parse(html) {
     }
   }
 
-  // Next match: first schedule row without a result, today or later.
+  // The whole schedule, not just the next match: the site picks the next
+  // one itself at build time and in the browser, so a match day that
+  // passes while myTT is unreachable never shows as "next".
   const plan = t.find((x) => x.head.includes('Heimmannschaft'));
-  let next = null;
+  const fixtures = [];
   if (plan) {
     const h = plan.head;
-    const today = new Date().toISOString().slice(0, 10);
     for (const r of plan.rows) {
       const date = (r[h.indexOf('Datum')] ?? '').match(/(\d{2})\.(\d{2})\.(\d{4})/);
       if (!date) continue;
-      const iso = `${date[3]}-${date[2]}-${date[1]}`;
-      const result = r[h.indexOf('Spiele')] ?? '';
-      if (iso < today || /\d/.test(result)) continue;
       const home = r[h.indexOf('Heimmannschaft')] ?? '';
       const away = r[h.indexOf('Gastmannschaft')] ?? '';
       const isHome = home.includes(TEAM);
       // "20:00 v" → "20:00" (click-TT appends flags like "v" for a moved date)
       const time = (r[h.indexOf('Zeit')] ?? '').match(/\d{1,2}:\d{2}/)?.[0] ?? null;
-      next = { date: iso, time, home: isHome, opponent: isHome ? away : home };
-      break;
+      const result = (r[h.indexOf('Spiele')] ?? '').match(/\d+\s*:\s*\d+/)?.[0]?.replace(/\s/g, '') ?? null;
+      fixtures.push({ date: `${date[3]}-${date[2]}-${date[1]}`, time, home: isHome, opponent: isHome ? away : home, result });
     }
   }
+  const today = new Date().toISOString().slice(0, 10);
+  const next = fixtures.find((f) => f.date >= today && !f.result) ?? null;
 
   if (!bil && !plan) throw new Error('No tables found — page layout changed?');
   return {
@@ -119,6 +131,7 @@ function parse(html) {
     teamWins: c['Siege gesamt'] ?? null,
     me,
     next,
+    fixtures: fixtures.length ? fixtures : undefined,
   };
 }
 
@@ -136,12 +149,24 @@ const GH = process.env.GITHUB_ACTIONS === 'true';
 const ok = (...a) => console.log((GH ? '::notice::' : '') + a.join(' '));
 const warn = (...a) => console.warn((GH ? '::warning::' : '') + a.join(' '));
 
-async function page(url) {
-  const r = await fetch(url, { headers: UA });
-  if (!r.ok) throw new Error(`HTTP ${r.status}`);
-  const html = await r.text();
-  if (BLOCKED.test(html)) throw new Error('myTT bot check, try next week');
-  return html;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/** GET with up to two retries on 429/5xx, honouring Retry-After (≤ 3 min). */
+async function page(url, tries = 3) {
+  for (let i = 1; ; i++) {
+    const r = await fetch(url, { headers: HEADERS });
+    if (r.ok) {
+      const html = await r.text();
+      if (BLOCKED.test(html)) throw new Error('myTT bot check');
+      return html;
+    }
+    const retryable = r.status === 429 || r.status >= 500;
+    if (!retryable || i >= tries) throw new Error(`HTTP ${r.status} after ${i} attempt${i === 1 ? '' : 's'}`);
+    const ra = Number(r.headers.get('retry-after'));
+    const wait = Math.min(180, Number.isFinite(ra) && ra > 0 ? ra : 45 * i) * 1000 + Math.random() * 5000;
+    console.log(`  ${r.status} on attempt ${i}, waiting ${Math.round(wait / 1000)} s`);
+    await sleep(wait);
+  }
 }
 
 async function main() {
@@ -160,9 +185,11 @@ async function main() {
     ttrAsOf: snap.ttrAsOf ?? null,
   };
   let changed = false;
+  const now = new Date().toISOString();
   try {
     const data = parse(await page(URL));
-    Object.assign(snap, base, data);
+    if (!data.fixtures) delete snap.fixtures;
+    Object.assign(snap, base, data, { teamPageAt: now });
     changed = true;
     ok('✓ Table tennis, team page:', JSON.stringify(data));
   } catch (e) {
@@ -172,19 +199,36 @@ async function main() {
   try {
     const qttr = parseQttr(await page(PORTRAIT));
     if (qttr !== snap.qttr) snap.qttrAsOf = new Date().toISOString().slice(0, 10);
-    Object.assign(snap, base, { qttr });
+    Object.assign(snap, base, { qttr, portraitAt: now });
     changed = true;
     ok('✓ Table tennis, Q-TTR:', qttr);
   } catch (e) {
     warn('⚠ Table tennis, portrait: keeping previous —', e.message);
   }
   if (!changed) return;
-  snap.updatedAt = new Date().toISOString();
+  snap.updatedAt = now;
   await fs.writeFile(OUT, JSON.stringify(snap, null, 2) + '\n');
 }
 
-// Allow `node fetch-tabletennis.mjs --test file.html` for local checks.
-if (process.argv[2] === '--test') {
+/** Exit 1 (red run, GitHub e-mail) once the record is older than STALE_DAYS. */
+async function check() {
+  const snap = JSON.parse(await fs.readFile(OUT, 'utf8'));
+  const at = snap.teamPageAt ?? snap.updatedAt;
+  const days = at ? (Date.now() - Date.parse(at)) / 864e5 : Infinity;
+  if (days > STALE_DAYS) {
+    console.error(
+      `${GH ? '::error::' : ''}Table tennis data is ${Math.floor(days)} days old (last success ${at?.slice(0, 10) ?? 'never'}). ` +
+        'myTT keeps refusing the runner; see the warnings above.',
+    );
+    process.exit(1);
+  }
+  ok(`Table tennis data is ${days.toFixed(1)} days old, fine.`);
+}
+
+// `--test file.html` parses a saved page; `--check` only checks freshness.
+if (process.argv[2] === '--check') {
+  await check();
+} else if (process.argv[2] === '--test') {
   const html = await fs.readFile(process.argv[3], 'utf8');
   console.log(JSON.stringify(/Q-TTR-Wert/.test(html) ? { qttr: parseQttr(html) } : parse(html), null, 2));
 } else {
