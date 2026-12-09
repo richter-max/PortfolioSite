@@ -8,11 +8,11 @@
   "ttrAsOf": null,
   "qttr": 1757,
   "qttrAsOf": "2026-10-28",
-  "tablePlace": null,
+  "tablePlace": 9,
   "teamWins": null,
   "me": {
     "position": "1 . 3",
-    "matches": null,
+    "matches": 6,
     "singles": "8:4",
     "doubles": "3:3"
   },
