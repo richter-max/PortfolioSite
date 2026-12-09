@@ -11,7 +11,7 @@ const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct
 const ord = (n: number) => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th');
 
 type Fixture = { date: string; time: string | null; home: boolean; opponent: string; result?: string | null };
-const me = tt.me as { singles: string; matches: number; doubles?: string | null } | null;
+const me = tt.me as { singles: string; matches: number | null; doubles?: string | null } | null;
 // The next match is picked here, from the whole schedule, and again in the
 // browser (ttnext.js) — never trusted from the snapshot. A stored "next"
 // went stale for weeks when myTT stopped answering (Nov 2026).
@@ -19,8 +19,9 @@ const todayIso = new Date().toISOString().slice(0, 10);
 const fixtures = ((tt as any).fixtures ?? (tt.next ? [tt.next] : [])) as Fixture[];
 const upcomingFx = fixtures.filter((f) => f.date >= todayIso && !f.result);
 const next = upcomingFx[0] ?? null;
-// When the record was last confirmed on myTT, shown beside it.
-const asOfIso = ((tt as any).teamPageAt ?? tt.updatedAt ?? '').slice(0, 10);
+// When the record was last confirmed: on myTT, or by hand (manualAt) while
+// myTT refuses the runner — whichever is newer.
+const asOfIso = [(tt as any).teamPageAt, (tt as any).manualAt, tt.updatedAt].filter(Boolean).sort().at(-1)?.slice(0, 10) ?? '';
 const asOf = asOfIso ? `${Number(asOfIso.slice(8, 10))} ${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][Number(asOfIso.slice(5, 7)) - 1]}` : null;
 const rating = tt.ttr ? { label: 'TTR', value: tt.ttr } : tt.qttr ? { label: 'Q-TTR', value: tt.qttr } : null;
 
@@ -88,7 +89,13 @@ const label = me ? `My singles this season: ${won} won, ${lost} lost` : next ? `
           )
         }
         <p class="board__foot">
-          {me ? `${me.matches} ${me.matches === 1 ? 'match' : 'matches'} played${me.doubles ? ` · doubles ${me.doubles}` : ''}${asOf ? ` · as of ${asOf}` : ''}` : 'Counting starts on match day 1.'}
+          {me
+            ? [
+                me.matches != null ? `${me.matches} ${me.matches === 1 ? 'match' : 'matches'} played` : null,
+                me.doubles ? `doubles ${me.doubles}` : null,
+                asOf ? `as of ${asOf}` : null,
+              ].filter(Boolean).join(' · ')
+            : 'Counting starts on match day 1.'}
         </p>
       </div>
       {

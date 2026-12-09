@@ -213,7 +213,8 @@ async function main() {
 /** Exit 1 (red run, GitHub e-mail) once the record is older than STALE_DAYS. */
 async function check() {
   const snap = JSON.parse(await fs.readFile(OUT, 'utf8'));
-  const at = snap.teamPageAt ?? snap.updatedAt;
+  // A hand update (manualAt) counts as fresh data too.
+  const at = [snap.teamPageAt, snap.manualAt, snap.updatedAt].filter(Boolean).sort().at(-1);
   const days = at ? (Date.now() - Date.parse(at)) / 864e5 : Infinity;
   if (days > STALE_DAYS) {
     console.error(
