@@ -1,15 +1,14 @@
 {
-  "updatedAt": "2026-12-13T18:38:40.371Z",
+  "updatedAt": "2026-12-14T20:12:01.136Z",
   "strava": {
-    "streakWeeks": 59,
-    "sessionsThisYear": 366,
+    "streakWeeks": 60,
+    "sessionsThisYear": 368,
     "lastRun": {
-      "weekday": "Friday",
-      "km": 17,
-      "isoDate": "2026-12-11"
+      "weekday": "Monday",
+      "km": 8,
+      "isoDate": "2026-12-14"
     },
     "weeklyKmLast12": [
-      60.2,
       0,
       47.7,
       71.9,
@@ -20,27 +19,10 @@
       63.9,
       15.9,
       62.8,
-      52.9
+      52.9,
+      8
     ],
     "weeks": [
-      {
-        "week": "2025-W51",
-        "start": "2025-12-15",
-        "km": 60.4,
-        "sessions": 6,
-        "hours": 6.3,
-        "sports": {
-          "ride": 2,
-          "tabletennis": 1,
-          "swim": 2,
-          "run": 1
-        },
-        "kmBy": {
-          "ride": 48.3,
-          "swim": 1.8,
-          "run": 10.3
-        }
-      },
       {
         "week": "2025-W52",
         "start": "2025-12-22",
@@ -828,6 +810,20 @@
         },
         "kmBy": {
           "run": 52.9
+        }
+      },
+      {
+        "week": "2026-W51",
+        "start": "2026-12-14",
+        "km": 8,
+        "sessions": 2,
+        "hours": 2.1,
+        "sports": {
+          "strength": 1,
+          "run": 1
+        },
+        "kmBy": {
+          "run": 8
         }
       }
     ]
