@@ -1,8 +1,8 @@
 {
-  "updatedAt": "2026-12-23T11:03:02.841Z",
+  "updatedAt": "2026-12-24T11:03:19.826Z",
   "strava": {
     "streakWeeks": 61,
-    "sessionsThisYear": 381,
+    "sessionsThisYear": 383,
     "lastRun": {
       "weekday": "Tuesday",
       "km": 22.2,
@@ -20,7 +20,7 @@
       62.8,
       52.9,
       90.9,
-      32.2
+      52.9
     ],
     "weeks": [
       {
@@ -816,17 +816,17 @@
       {
         "week": "2026-W52",
         "start": "2026-12-21",
-        "km": 32.2,
-        "sessions": 4,
-        "hours": 5.5,
+        "km": 52.9,
+        "sessions": 6,
+        "hours": 7.3,
         "sports": {
           "run": 2,
-          "strength": 1,
-          "ride": 1
+          "strength": 2,
+          "ride": 2
         },
         "kmBy": {
           "run": 32.2,
-          "ride": 0
+          "ride": 20.7
         }
       }
     ]
